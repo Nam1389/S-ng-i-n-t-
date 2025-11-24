@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi Ô Chữ - SÓNG ĐIỆN TỪ (Đã Sửa Tiêu đề)</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #e0f7fa;
+            color: #004d40;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #00796b;
+            margin-bottom: 20px;
+        }
+
+        .game-container {
+            display: flex;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            max-width: 950px;
+            width: 100%;
+        }
+
+        .clue-list-container {
+            flex: 1;
+            padding-right: 20px;
+        }
+
+        .clue-item {
+            background-color: #b2dfdb;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clue-text {
+            cursor: pointer;
+            flex-grow: 1;
+            padding-right: 10px;
+            transition: color 0.3s;
+        }
+        
+        .clue-item.solved .clue-text {
+            color: #43a047;
+            font-weight: bold;
+            cursor: default;
+        }
+
+        .clue-button {
+            padding: 5px 10px;
+            background-color: #00796b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 14px;
+        }
+
+        .clue-button:hover {
+            background-color: #004d40;
+        }
+        
+        .clue-button:disabled {
+            background-color: #9e9e9e;
+            cursor: not-allowed;
+        }
+        
+        .solved-icon {
+            color: #43a047;
+            font-size: 1.2em;
+            margin-left: 10px;
+        }
+
+        .crossword-grid {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-left: 10px;
+        }
+
+        .grid-row {
+            display: flex;
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #004d40;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+            background-color: #ffff8d; /* Màu vàng cho ô chữ ngang */
+        }
+        
+        .cell.solved-h {
+            background-color: #81c784; /* Xanh lá khi đúng */
+            color: white;
+        }
+
+        .empty {
+            background-color: transparent;
+            border: none;
+        }
+
+        .vertical-cell {
+            background-color: #ff8a65 !important; /* Màu đỏ-cam cho ô từ khóa dọc */
+            color: #4e342e;
+        }
+
+        .cell-number {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            font-size: 10px;
+            font-weight: normal;
+            color: #004d40;
+        }
+        
+        .message {
+            margin-top: 10px;
+            font-weight: bold;
+            min-height: 20px;
+            color: #d32f2f;
+        }
+
+        .keyword-section {
+            width: 100%;
+            margin-top: 30px;
+            background-color: #fce4ec;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        .keyword-display {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .keyword-input {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #004d40;
+            margin: 5px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+            background-color: #b9f6ca; 
+            color: #004d40;
+        }
+
+        .keyword-result {
+            margin-top: 15px;
+            font-size: 1.2em;
+            color: #e91e63;
+            min-height: 30px;
+        }
+        
+        .success {
+            color: #388e3c !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>🎮 Trò Chơi Ô Chữ - SÓNG ĐIỆN TỪ (Có Dấu)</h1>
+    <p>Đáp án đảo lộn đã được điền sẵn trên lưới (không dấu). Nhấn **"Kiểm tra Câu"** để đáp án có dấu hiện ra và mở khóa chữ cái bí mật!</p>
+
+    <div class="game-container">
+        <div class="clue-list-container">
+            <h2>Câu hỏi Hàng Ngang</h2>
+            <div id="clue-list">
+                </div>
+            <div id="message" class="message"></div>
+        </div>
+
+        <div class="crossword-grid">
+            <h2>TỪ KHÓA</h2> <div id="crossword-grid">
+                </div>
+        </div>
+    </div>
+
+    <div class="keyword-section">
+        <h2>🔑 Từ Khóa Bí Mật (10 chữ cái)</h2>
+        <div id="keyword-slots" class="keyword-display">
+            </div>
+
+        <button onclick="checkKeyword()" style="margin-top: 15px;">Kiểm tra Từ Khóa Chính</button>
+        <div id="keyword-result" class="keyword-result"></div>
+    </div>
+
+    <script>
+        // Dữ liệu ô chữ 
+        const cluesData = [
+            { id: 1, text: "Sóng điện từ có bước sóng ngắn, thường dùng trong truyền thanh và radar gọi là gì?", answer: "SONGNGAN", vietnameseAnswer: "SÓNG NGẮN", keywordIndex: 1, keywordLetter: "S", solved: false, length: 8 }, 
+            { id: 2, text: "Thuộc tính của sóng điện từ khi không thay đổi biên độ và tần số theo thời gian là gì?", answer: "ONDINH", vietnameseAnswer: "ỔN ĐỊNH", keywordIndex: 2, keywordLetter: "O", solved: false, length: 6 }, 
+            { id: 3, text: "Loại sóng điện từ có bước sóng nhỏ, tần số cao, dùng trong truyền thông viễn thông là gì?", answer: "NGANTAN", vietnameseAnswer: "NGẮN TẦN", keywordIndex: 3, keywordLetter: "N", solved: false, length: 7 }, 
+            { id: 4, text: "Hiện tượng hai sóng điện từ gặp nhau tạo ra vân sóng gọi là gì?", answer: "GIAOTHOA", vietnameseAnswer: "GIAO THOA", keywordIndex: 4, keywordLetter: "G", solved: false, length: 8 }, 
+            { id: 5, text: "Sóng điện từ bao gồm một trường từ và một trường gì dao động vuông góc với nhau?", answer: "DIENTRUONG", vietnameseAnswer: "ĐIỆN TRƯỜNG", keywordIndex: 5, keywordLetter: "D", solved: false, length: 10 }, 
+            { id: 6, text: "Khi truyền sóng điện từ, vùng nào ít bị nhiễu và mất năng lượng hơn?", answer: "ITNHIEU", vietnameseAnswer: "ÍT NHIỄU", keywordIndex: 6, keywordLetter: "I", solved: false, length: 7 }, 
+            { id: 7, text: "Tính chất của sóng ánh sáng mắt thường cảm nhận là nhẹ nhàng, không gây chói gọi là gì?", answer: "EMDIU", vietnameseAnswer: "ÊM DỊU", keywordIndex: 7, keywordLetter: "E", solved: false, length: 5 }, 
+            { id: 8, text: "Sóng điện từ có bước sóng dài hơn ánh sáng nhìn thấy nhưng gây nhiệt gọi là gì?", answer: "NHIETNGOAI", vietnameseAnswer: "NHIỆT NGOẠI", keywordIndex: 8, keywordLetter: "N", solved: false, length: 10 }, 
+            { id: 9, text: "Đơn vị đo số dao động mỗi giây của sóng điện từ là gì?", answer: "TANSO", vietnameseAnswer: "TẦN SỐ", keywordIndex: 9, keywordLetter: "T", solved: false, length: 5 }, 
+            { id: 10, text: "Việc sử dụng sóng điện từ trong truyền hình, điện thoại, radar gọi là gì?", answer: "UNGDUNG", vietnameseAnswer: "ỨNG DỤNG", keywordIndex: 10, keywordLetter: "U", solved: false, length: 7 }, 
+        ];
+        
+        // Cấu hình vị trí bắt đầu và độ dài ô chữ trên lưới (Giữ nguyên start=4)
+        const gridConfig = [
+            { id: 1, start: 4, length: 8 },
+            { id: 2, start: 4, length: 6 },
+            { id: 3, start: 4, length: 7 },
+            { id: 4, start: 4, length: 8 },
+            { id: 5, start: 4, length: 10 },
+            { id: 6, start: 4, length: 7 },
+            { id: 7, start: 4, length: 5 },
+            { id: 8, start: 4, length: 10 },
+            { id: 9, start: 4, length: 5 },
+            { id: 10, start: 4, length: 7 },
+        ];
+        
+        const KEYWORD_TARGET = "SÓNG ĐIỆN TỪ"; 
+        const KEYWORD_LETTERS_ORDER = ["S", "O", "N", "G", "D", "I", "E", "N", "T", "U"]; 
+
+        let clueState = {}; 
+        
+        // Hàm xáo trộn chữ cái (giữ nguyên)
+        function shuffleArray(array) {
+            let tempArray = [...array];
+            let originalWord = tempArray.join('');
+            let shuffledWord;
+            
+            do {
+                for (let i = tempArray.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [tempArray[i], tempArray[j]] = [tempArray[j], tempArray[i]];
+                }
+                shuffledWord = tempArray.join('');
+            } while (shuffledWord === originalWord);
+
+            return tempArray;
+        }
+
+        // --- Khởi tạo trò chơi (giữ nguyên) ---
+        function initializeGame() {
+            cluesData.forEach(clue => {
+                const letters = Array.from(clue.answer); 
+                clueState[clue.id] = {
+                    shuffled: shuffleArray(letters),
+                };
+            });
+            
+            renderClues();
+            renderGrid();
+            renderKeywordSection();
+            document.getElementById('message').textContent = 'Chào mừng! Nhấn "Kiểm tra Câu" để khám phá đáp án và mở khóa từ khóa.';
+        }
+
+        // Tạo danh sách câu hỏi (giữ nguyên)
+        function renderClues() {
+            const clueListDiv = document.getElementById('clue-list');
+            clueListDiv.innerHTML = '';
+            cluesData.forEach(clue => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `clue-item ${clue.solved ? 'solved' : ''}`;
+                itemDiv.id = `clue-item-${clue.id}`;
+                
+                const textSpan = document.createElement('span');
+                textSpan.className = 'clue-text';
+                textSpan.textContent = `${clue.id}. ${clue.text}`;
+                textSpan.onclick = () => selectClue(clue.id);
+
+                itemDiv.appendChild(textSpan);
+
+                const button = document.createElement('button');
+                button.className = 'clue-button';
+                button.textContent = clue.solved ? 'Đã Xong' : 'Kiểm tra Câu';
+                button.disabled = clue.solved;
+                button.onclick = () => checkHorizontalClue(clue.id);
+
+                if (clue.solved) {
+                    const icon = document.createElement('span');
+                    icon.className = 'solved-icon';
+                    icon.textContent = '✔️';
+                    itemDiv.appendChild(icon);
+                } else {
+                    itemDiv.appendChild(button);
+                }
+                
+                clueListDiv.appendChild(itemDiv);
+            });
+        }
+        
+        // Chọn câu hỏi (giữ nguyên logic highlight)
+        function selectClue(id) {
+            document.querySelectorAll('.cell').forEach(cell => {
+                if (cell.dataset.highlighted) {
+                     cell.style.border = '1px solid #004d40';
+                     cell.removeAttribute('data-highlighted');
+                }
+            });
+            
+            const config = gridConfig.find(c => c.id === id);
+            for(let k = 0; k < config.length; k++) {
+                const cell = document.getElementById(`cell-h-${id}-${k}`);
+                if (cell && !cluesData.find(c => c.id === id).solved) {
+                    cell.style.border = '3px dashed #e91e63';
+                    cell.dataset.highlighted = 'true';
+                }
+            }
+            document.getElementById('message').textContent = `Đã chọn câu hỏi số ${id}. Nhấn "Kiểm tra Câu" để xem đáp án.`;
+        }
+
+        // Xây dựng lưới ô chữ và điền chữ cái đã xáo trộn
+        function renderGrid() {
+            const gridContainer = document.getElementById('crossword-grid');
+            gridContainer.innerHTML = '';
+            const verticalLineIndex = 4; // Cột dọc chung (index 4)
+            const maxGridLength = 15; 
+
+            for (let i = 0; i < gridConfig.length; i++) {
+                const row = document.createElement('div');
+                row.className = 'grid-row';
+                const config = gridConfig[i];
+                const clueData = cluesData[i];
+                const state = clueState[clueData.id];
+
+                for (let j = 0; j < maxGridLength; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+
+                    if (j < config.start || j >= config.start + config.length) {
+                        cell.className = 'empty';
+                    } else {
+                        const charIndex = j - config.start; 
+                        cell.id = `cell-h-${i + 1}-${charIndex}`; 
+                        cell.style.position = 'relative';
+
+                        if (j === config.start) {
+                            const numberSpan = document.createElement('span');
+                            numberSpan.className = 'cell-number';
+                            numberSpan.textContent = i + 1;
+                            cell.appendChild(numberSpan);
+                        }
+                        
+                        if (clueData.solved) {
+                             // Khi đã giải, điền chữ cái CÓ DẤU (lấy từ vietnameseAnswer, bỏ khoảng trắng)
+                             cell.textContent = clueData.vietnameseAnswer.replace(/\s/g, '')[charIndex];
+                             cell.classList.add('solved-h');
+                        } else {
+                             // Khi chưa giải, điền chữ cái KHÔNG DẤU bị xáo trộn
+                             cell.textContent = state.shuffled[charIndex];
+                        }
+                        
+                        // Ô từ khóa dọc (Chỉ chữ cái đầu tiên của đáp án)
+                        if (j === verticalLineIndex) {
+                            cell.classList.add('vertical-cell');
+                            cell.id = `cell-v-${i + 1}`; 
+                            
+                            if (clueData.solved) {
+                                // Khi đã giải, hiển thị chữ cái có dấu
+                                cell.textContent = getKeywordLetterWithDiacritic(clueData.keywordLetter); 
+                            } else {
+                                // Khi chưa giải, hiển thị chữ cái xáo trộn (Index 0)
+                                cell.textContent = state.shuffled[0];
+                                cell.classList.remove('solved-h'); 
+                            }
+                        }
+                        // Loại bỏ màu đỏ cam nếu ô đã giải
+                        if (clueData.solved && j === verticalLineIndex) {
+                            cell.classList.add('solved-h');
+                        }
+                        
+                        // Nếu chưa giải và không phải ô dọc, đảm bảo ô vẫn là màu ngang
+                        if (!clueData.solved && j !== verticalLineIndex) {
+                            cell.classList.remove('vertical-cell');
+                        }
+                    }
+                    row.appendChild(cell);
+                }
+                gridContainer.appendChild(row);
+            }
+        }
+        
+        // Hàm lấy chữ cái có dấu (Ví dụ: O -> Ó, D -> Đ)
+        function getKeywordLetterWithDiacritic(baseLetter) {
+            // SÓNG ĐIỆN TỪ: S, Ó, N, G, Đ, Í, Ê, N, T, Ứ
+            switch(baseLetter) {
+                case 'O': return 'Ó'; // ỔN ĐỊNH -> SÓNG
+                case 'D': return 'Đ'; // ĐIỆN TRƯỜNG -> ĐIỆN
+                case 'E': return 'Ê'; // ÊM DỊU -> Ê
+                case 'I': return 'Í'; // ÍT NHIỄU -> Í
+                case 'U': return 'Ứ'; // ỨNG DỤNG -> Ứ
+                case 'S':
+                case 'N':
+                case 'G':
+                case 'T': return baseLetter;
+                default: return baseLetter;
+            }
+        }
+        
+        // --- HÀM Tự động sắp xếp và kiểm tra ---
+        function checkHorizontalClue(id) {
+            const clue = cluesData.find(c => c.id === id);
+            
+            if (clue.solved) return;
+            
+            // Cập nhật trạng thái câu hỏi là đã giải
+            clue.solved = true;
+            
+            // 1. Cập nhật giao diện: Sắp xếp chữ cái CÓ DẤU trên hàng ngang
+            const solvedAnswerNoSpace = clue.vietnameseAnswer.replace(/\s/g, '');
+            for (let k = 0; k < solvedAnswerNoSpace.length; k++) {
+                const cell = document.getElementById(`cell-h-${id}-${k}`);
+                if (cell) {
+                    cell.textContent = solvedAnswerNoSpace[k]; // Điền đáp án CÓ DẤU
+                    cell.classList.add('solved-h');
+                    cell.style.border = '1px solid #004d40'; 
+                }
+            }
+            
+            // 2. Mở khóa chữ cái từ khóa (tại ô dọc)
+            const verticalCell = document.getElementById(`cell-v-${clue.id}`);
+            if (verticalCell) {
+                const solvedKeywordLetter = getKeywordLetterWithDiacritic(clue.keywordLetter);
+                verticalCell.textContent = solvedKeywordLetter;
+                verticalCell.classList.add('solved-h'); 
+            }
+            
+            // 3. Cập nhật giao diện chung (dùng đáp án có khoảng trắng)
+            const keywordLetterDisplay = getKeywordLetterWithDiacritic(clue.keywordLetter);
+            document.getElementById('message').textContent = `✅ Câu ${id}: Đáp án là **${clue.vietnameseAnswer}**. Chữ cái bí mật là **${keywordLetterDisplay}**.`;
+            
+            renderClues();
+            renderKeywordSection(); 
+            
+            // Kiểm tra xem đã hoàn thành hết chưa
+            const allSolved = cluesData.every(c => c.solved);
+            if (allSolved) {
+                checkKeyword();
+            }
+        }
+        
+        // Tạo giao diện sắp xếp từ khóa (hiển thị chữ cái đã mở khóa)
+        function renderKeywordSection() {
+            const keywordSlotsDiv = document.getElementById('keyword-slots');
+            keywordSlotsDiv.innerHTML = '';
+            
+            for (let i = 0; i < KEYWORD_LETTERS_ORDER.length; i++) {
+                const slotDiv = document.createElement('div');
+                slotDiv.className = 'keyword-input';
+                
+                const currentLetter = KEYWORD_LETTERS_ORDER[i];
+                const clue = cluesData.find(c => c.keywordLetter === currentLetter);
+
+                if (clue && clue.solved) {
+                    // Hiển thị chữ cái có dấu
+                    slotDiv.textContent = getKeywordLetterWithDiacritic(currentLetter);
+                } else {
+                    slotDiv.textContent = '?';
+                    slotDiv.style.backgroundColor = '#f48fb1';
+                }
+                
+                keywordSlotsDiv.appendChild(slotDiv);
+            }
+        }
+
+        // --- Kiểm tra Từ Khóa Cuối ---
+        function checkKeyword() {
+            const keywordResultDiv = document.getElementById('keyword-result');
+            const solvedClues = cluesData.filter(c => c.solved).length;
+            
+            if (solvedClues < 10) {
+                 keywordResultDiv.textContent = `Hãy hoàn thành tất cả 10 câu hỏi ngang (đã xong ${solvedClues}/10) để mở khóa Từ Khóa Chính!`;
+                 keywordResultDiv.classList.remove('success');
+                 return;
+            }
+            
+            let finalKeyword = '';
+            KEYWORD_LETTERS_ORDER.forEach(baseLetter => {
+                finalKeyword += getKeywordLetterWithDiacritic(baseLetter);
+            });
+
+            // Target có khoảng trắng để hiển thị
+            const targetKeyword = "SÓNG ĐIỆN TỪ";
+            
+            // So sánh chuỗi đã loại bỏ khoảng trắng
+            const finalKeywordCheck = finalKeyword.replace(/\s/g, ''); 
+            const targetKeywordCheck = targetKeyword.replace(/\s/g, ''); 
+            
+            if (finalKeywordCheck === targetKeywordCheck) {
+                keywordResultDiv.textContent = `🏆 CHÚC MỪNG! Từ khóa là: **${targetKeyword}**. Bạn đã chiến thắng!`;
+                keywordResultDiv.classList.add('success');
+            } else {
+                keywordResultDiv.textContent = 'Đã có lỗi trong quá trình thu thập chữ cái. Kiểm tra lại dữ liệu game.';
+                keywordResultDiv.classList.remove('success');
+            }
+        }
+
+        // Khởi chạy khi tải trang
+        document.addEventListener('DOMContentLoaded', initializeGame);
+    </script>
+</body>
+</html>
